@@ -20,29 +20,46 @@ mkdir ~/cloudstack-slack-proxy
 cd ~/cloudstack-slack-proxy
 ```
 
-📄 app.py 생성
+### 📄 app.py 생성
 ```bash
 cat <<EOF > app.py
 from flask import Flask, request
 import requests
 import os
+import json
 
 app = Flask(__name__)
 SLACK_URL = os.getenv("SLACK_WEBHOOK")
 
 @app.route("/webhook", methods=["POST"])
 def handle_webhook():
-    data = request.json or {}
+    try:
+        data = request.get_json(force=True)
+        if not isinstance(data, dict):
+            raise ValueError("Payload is not a JSON object")
+    except Exception as e:
+        print(f"JSON 파싱 실패 또는 형식 오류: {e}")
+        data = {}
+
+    print(f"수신된 데이터: {data}")
+
     payload = {
-        "text": f"📢 CloudStack Event: {data.get('event')}\n💻 Name: {data.get('name')}\n🔗 UUID: {data.get('entityuuid')}"
+        "text": f"📢 CloudStack Event: {data.get('event', 'N/A')}\n💻 Name: {data.get('name', 'N/A')}\n🔗 UUID: {data.get('entityuuid', 'N/A')}"
     }
-    res = requests.post(SLACK_URL, json=payload)
-    return '', res.status_code
+
+    try:
+        res = requests.post(SLACK_URL, json=payload)
+        print(f"Slack 응답 코드: {res.status_code}")
+        print(f"Slack 응답 내용: {res.text}")
+        return '', res.status_code
+    except Exception as e:
+        print(f"Slack 전송 중 에러: {e}")
+        return 'Slack 전송 실패', 500
 EOF
 ```
 
 
-📄 Dockerfile 생성
+### 📄 Dockerfile 생성
 ```bash
 cat <<EOF > Dockerfile
 FROM python:3.10-slim
@@ -55,8 +72,9 @@ EOF
 ```
 
 
-📄 docker-compose.yml 생성
+### 📄 docker-compose.yml 생성
 ⚠️ 주의: Slack Webhook URL을 "SLACK_WEBHOOK"에 입력합니다.
+
 ```bash
 cat <<EOF > docker-compose.yml
 version: "3"
@@ -70,7 +88,7 @@ services:
 EOF
 ```
 
-### 🔒 방화벽 허용 (선택)
+### 🔒 방화벽 허용
 ```bash
 sudo firewall-cmd --permanent --add-port=5000/tcp
 sudo firewall-cmd --reload
@@ -81,7 +99,7 @@ sudo firewall-cmd --reload
 podman-compose up -d
 ```
 
-▶️ 실행 확인
+### ▶️ 실행 확인
 ```bash
 curl http://localhost:5000/webhook -X POST -H "Content-Type: application/json" \
      -d '{"event":"VM.CREATE","name":"test-vm","entityuuid":"abcd-1234"}'
