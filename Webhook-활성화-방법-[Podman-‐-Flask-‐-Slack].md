@@ -1,31 +1,21 @@
+# Webhook 활성화 개요
 Mold와 Slack의 메시지 형태가 다르기 때문에 Cloudstack 4.20 버전 기준으로
 Mold에서 Slack에 다이렉트로 메시지를 보내는 방법은 없음.
 
 이를 해결하기 위해 Mold와 Slack 사이에 포멧을 변경해주는 프록시 서버가 필요함.
 
-┌────────────┐
-│            │
-│ CloudStack │
-│   4.20     │
-│            │
-└────┬───────┘
-     │ Webhook (POST JSON)
-     ▼
-┌────────────────────────────┐
-│  Docker (Podman) 컨테이너  │
-│  ┌──────────────────────┐ │
-│  │ Flask 프록시 서버     │ │
-│  │ - JSON 수신           │ │
-│  │ - Slack 포맷 변환     │ │
-│  └──────────────────────┘ │
-└────────────┬─────────────┘
-             │ POST {"text": "..."}
-             ▼
-       ┌────────────┐
-       │   Slack    │
-       │  Channel   │
-       └────────────┘
 
+## 구성 및 동작 요약
+1. Mold가 Webhook 이벤트를 발생시키면
+2. Docker 컨테이너 안의 Flask 서버가 이를 수신하고
+3. Slack이 이해할 수 있는 메시지 형식으로 변환 후
+4. Slack Webhook URL로 POST 요청 전송
+5. Slack 채널에 메시지가 표시됨
+
+
+***
+
+***
 
 
 # Slack Webhook 프록시 서버 구성 가이드 (Podman 기반)
@@ -138,3 +128,4 @@ curl http://localhost:5000/webhook -X POST -H "Content-Type: application/json" \
 ## Webhook 등록
 Payload URL에 "http://<Flask 설치된 VM IP 주소>:5000/webhook" 를 입력
 ![image](https://github.com/user-attachments/assets/797af2eb-a250-4ffd-ba57-ad3e2464b3da)
+
