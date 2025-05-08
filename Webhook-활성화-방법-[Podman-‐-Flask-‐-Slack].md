@@ -104,3 +104,7 @@ podman-compose up -d
 curl http://localhost:5000/webhook -X POST -H "Content-Type: application/json" \
      -d '{"event":"VM.CREATE","name":"test-vm","entityuuid":"abcd-1234"}'
 ```
+
+## Webhook 등록
+Payload URL에 "http://<Flask 설치된 VM IP 주소>:5000/webhook" 를 입력
+![image](https://github.com/user-attachments/assets/797af2eb-a250-4ffd-ba57-ad3e2464b3da)
