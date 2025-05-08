@@ -64,7 +64,7 @@ def handle_webhook():
     print(f"수신된 데이터: {data}")
 
     payload = {
-        "text": f"📢 CloudStack Event: {data.get('event', 'N/A')}\n💻 Name: {data.get('name', 'N/A')}\n🔗 UUID: {data.get('entityuuid', 'N/A')}"
+        "text": f"Mold Event: {data.get('event', 'N/A')}\n💻 Name: {data.get('name', 'N/A')}\n🔗 UUID: {data.get('entityuuid', 'N/A')}"
     }
 
     try:
