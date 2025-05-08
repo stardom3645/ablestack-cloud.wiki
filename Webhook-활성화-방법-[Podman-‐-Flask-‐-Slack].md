@@ -1,10 +1,88 @@
+# Slack Webhook 프록시 서버 구성 가이드 (Podman 기반)
+
 ## 사전 준비 사항
  - Slack Webhook URL 발급
- - Flask 동작 시킬 VM 및 Docker 구동 환경 준비
---
-
-sudo dnf install -y podman
-
-
+   ```bash
+   # Slack Webhook URL 예시
+   https://hooks.slack.com/services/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 
+   ```
 
 
+## ✅ 1단계: podman 및 podman-compose 설치 확인
+
+```bash
+sudo dnf install -y podman podman-compose
+```
+
+## ✅ 2단계: 프록시 서버 프로젝트 디렉터리 구성
+```bash
+mkdir ~/cloudstack-slack-proxy
+cd ~/cloudstack-slack-proxy
+```
+
+📄 app.py 생성
+```bash
+cat <<EOF > app.py
+from flask import Flask, request
+import requests
+import os
+
+app = Flask(__name__)
+SLACK_URL = os.getenv("SLACK_WEBHOOK")
+
+@app.route("/webhook", methods=["POST"])
+def handle_webhook():
+    data = request.json or {}
+    payload = {
+        "text": f"📢 CloudStack Event: {data.get('event')}\n💻 Name: {data.get('name')}\n🔗 UUID: {data.get('entityuuid')}"
+    }
+    res = requests.post(SLACK_URL, json=payload)
+    return '', res.status_code
+EOF
+```
+
+
+📄 Dockerfile 생성
+```bash
+cat <<EOF > Dockerfile
+FROM python:3.10-slim
+WORKDIR /app
+COPY app.py .
+RUN pip install flask requests
+ENV FLASK_APP=app.py
+CMD ["flask", "run", "--host=0.0.0.0", "--port=5000"]
+EOF
+```
+
+
+📄 docker-compose.yml 생성
+⚠️ 주의: Slack Webhook URL을 "SLACK_WEBHOOK"에 입력합니다.
+```bash
+cat <<EOF > docker-compose.yml
+version: "3"
+services:
+  proxy:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - SLACK_WEBHOOK=https://hooks.slack.com/services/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
+EOF
+```
+
+### 🔒 방화벽 허용 (선택)
+```bash
+sudo firewall-cmd --permanent --add-port=5000/tcp
+sudo firewall-cmd --reload
+```
+
+## ✅ 3단계: Podman으로 프록시 서버 실행
+```bash
+podman-compose up -d
+```
+
+▶️ 실행 확인
+```bash
+curl http://localhost:5000/webhook -X POST -H "Content-Type: application/json" \
+     -d '{"event":"VM.CREATE","name":"test-vm","entityuuid":"abcd-1234"}'
+```
